@@ -64,8 +64,8 @@ The main binaries that will be built are:
 ./build/release/test/unittest
 ./build/release/extension/<extension_name>/<extension_name>.duckdb_extension
 ```
-- `duckdb` is the binary for the duckdb shell with the extension code automatically loaded. 
-- `unittest` is the test runner of duckdb. Again, the extension is already linked into the binary.
+- `duckdb` is the binary for the DuckDB shell.
+- `unittest` is the test runner of DuckDB. It loads the extension when a test runs `require <extension_name>`.
 - `<extension_name>.duckdb_extension` is the loadable binary as it would be distributed.
 
 ### Tips for speedy builds
@@ -78,18 +78,25 @@ GEN=ninja make
 ```
 
 ## Running the extension
-To run the extension code, simply start the shell with `./build/release/duckdb`. This shell will have the extension pre-loaded.  
+To run the extension code, start the shell with `-unsigned` and load the built `.duckdb_extension` file:
+```sh
+./build/release/duckdb -unsigned
+```
 
-Now we can use the features from the extension directly in DuckDB. The template contains a single scalar function `waddle()` that takes a string arguments and returns a string:
+Now we can load and use the features from the extension directly in DuckDB. The template contains a single scalar function `waddle()` that takes a string arguments and returns a string:
 ```
-D select waddle('Jane') as result;
-┌───────────────┐
-│    result     │
-│    varchar    │
-├───────────────┤
-│ Quack Jane 🐥 │
-└───────────────┘
+D LOAD './build/release/extension/waddle/waddle.duckdb_extension';
+D SELECT waddle('Jane') AS result;
+┌────────────────────┐
+│       result       │
+│      varchar       │
+├────────────────────┤
+│ ...........🦆 Jane │
+└────────────────────┘
 ```
+
+> [!NOTE]
+> `-unsigned` (the CLI flag for `allow_unsigned_extensions`) is required when loading locally built extension binaries because they are unsigned. Once your extension is distributed through the [DuckDB Community Extensions repository](https://github.com/duckdb/community-extensions), DuckDB builds and signs the distributed binaries, so users can install and load it without `-unsigned`.
 
 ## Running the tests
 Different tests can be created for DuckDB extensions. The primary way of testing DuckDB extensions should be the SQL tests in `./test/sql`. These SQL tests can be run using:
@@ -105,16 +112,17 @@ python3 ./scripts/bootstrap-template.py <extension_name_you_want>
 ```
 Feel free to delete the script after this step.
 
-Now you're good to go! After a (re)build, you should now be able to use your duckdb extension:
+Now you're good to go! After a (re)build, you should now be able to load and use your DuckDB extension:
 ```
-./build/release/duckdb
-D select <extension_name_you_chose>('Jane') as result;
-┌─────────────────────────────────────┐
-│                result               │
-│               varchar               │
-├─────────────────────────────────────┤
-│ <extension_name_you_chose> Jane 🐥  │
-└─────────────────────────────────────┘
+./build/release/duckdb -unsigned
+D LOAD './build/release/extension/<extension_name_you_chose>/<extension_name_you_chose>.duckdb_extension';
+D SELECT <extension_name_you_chose>('Jane') AS result;
+┌────────────────────┐
+│       result       │
+│      varchar       │
+├────────────────────┤
+│ ...........🦆 Jane │
+└────────────────────┘
 ```
 
 For inspiration/examples on how to extend DuckDB in a more meaningful way, check out the [test extensions](https://github.com/duckdb/duckdb/blob/main/test/extension),

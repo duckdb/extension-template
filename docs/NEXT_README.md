@@ -28,16 +28,20 @@ The main binaries that will be built are:
 ./build/release/test/unittest
 ./build/release/extension/quack/quack.duckdb_extension
 ```
-- `duckdb` is the binary for the duckdb shell with the extension code automatically loaded.
-- `unittest` is the test runner of duckdb. Again, the extension is already linked into the binary.
+- `duckdb` is the binary for the DuckDB shell.
+- `unittest` is the test runner of DuckDB. It loads the extension when a test runs `require quack`.
 - `quack.duckdb_extension` is the loadable binary as it would be distributed.
 
 ## Running the extension
-To run the extension code, simply start the shell with `./build/release/duckdb`.
-
-Now we can use the features from the extension directly in DuckDB. The template contains a single scalar function `quack()` that takes a string arguments and returns a string:
+To run the extension code, start the shell with `-unsigned` and load the built `.duckdb_extension` file:
+```sh
+./build/release/duckdb -unsigned
 ```
-D select quack('Jane') as result;
+
+Now we can load and use the features from the extension directly in DuckDB. The template contains a single scalar function `quack()` that takes a string arguments and returns a string:
+```
+D LOAD './build/release/extension/quack/quack.duckdb_extension';
+D SELECT quack('Jane') AS result;
 ┌───────────────┐
 │    result     │
 │    varchar    │
@@ -45,6 +49,9 @@ D select quack('Jane') as result;
 │ Quack Jane 🐥 │
 └───────────────┘
 ```
+
+> [!NOTE]
+> `-unsigned` (enabling `allow_unsigned_extensions`) is required when loading locally built extension binaries because they are unsigned. Once your extension is distributed through the [DuckDB Community Extensions repository](https://github.com/duckdb/community-extensions), DuckDB signs the distributed binaries and `-unsigned` is no longer needed.
 
 ## Running the tests
 Different tests can be created for DuckDB extensions. The primary way of testing DuckDB extensions should be the SQL tests in `./test/sql`. These SQL tests can be run using:
